@@ -198,10 +198,10 @@ public final class MeHatchBlockEntity extends BlockEntity implements IInWorldGri
         var endpoint = endpoint(false);
         if (endpoint == null) { nextEnergyCheck = level.getGameTime() + 20; return 0; }
         var grid = endpoint.node.getGrid();
-        long sent = NetworkEnergyTransfer.transfer(source, PowerUnits.FE.convertTo(PowerUnits.AE, 1),
+        long sent = endpoint.node.isActive() ? FluxEnergyTransfer.transfer(source,
+                offered -> AppliedFluxCompat.insertFe(grid, offered, endpoint.actionSource)) : 0;
+        sent += NetworkEnergyTransfer.transfer(source, PowerUnits.FE.convertTo(PowerUnits.AE, 1),
                 offered -> grid.getEnergyService().injectPower(offered, Actionable.MODULATE));
-        if (endpoint.node.isActive()) sent += FluxEnergyTransfer.transfer(source,
-                offered -> AppliedFluxCompat.insertFe(grid, offered, endpoint.actionSource));
         lastTransfer = sent;
         nextEnergyCheck = level.getGameTime() + (sent > 0 ? 0 : 20);
         if (sent > 0) changed();

@@ -138,6 +138,10 @@ public final class GeneratorBlockEntity extends BlockEntity implements IInWorldG
         if (grid == null || !isAeConnected()) return;
         boolean[] connected = new boolean[6];
         for (Direction side : mainNode.getNode().getInWorldConnections().keySet()) connected[side.ordinal()] = true;
+        // Wireless grid links have no physical cable face.
+        boolean hasCableFace = false;
+        for (boolean face : connected) hasCableFace |= face;
+        if (!hasCableFace) java.util.Arrays.fill(connected, true);
         PortMode networkMode = AePortPolicy.connectedMode(energyModes, connected);
         if (!networkMode.output) {
             if (!networkMode.input) return;
@@ -153,15 +157,12 @@ public final class GeneratorBlockEntity extends BlockEntity implements IInWorldG
             }
             return;
         }
-        // AE2 injectPower returns the rejected remainder, NOT the accepted amount.
-        NetworkEnergyTransfer.transfer(energy, PowerUnits.FE.convertTo(PowerUnits.AE, 1),
-                offered -> grid.getEnergyService().injectPower(offered, Actionable.MODULATE));
-        // Keep the ME network powered first, then store the remaining FE as AppFlux keys.
-        // Both paths debit the same per-tick output budget, also shared with adjacent cables.
         if (mainNode.getNode().isActive()) {
             FluxEnergyTransfer.transfer(energy, offered -> AppliedFluxCompat.insertFe(grid, offered,
                     appeng.api.networking.security.IActionSource.ofMachine(this)));
         }
+        NetworkEnergyTransfer.transfer(energy, PowerUnits.FE.convertTo(PowerUnits.AE, 1),
+                offered -> grid.getEnergyService().injectPower(offered, Actionable.MODULATE));
     }
     @Override public IGridNode getActionableNode() { return mainNode.getNode(); }
     public void setOwner(net.minecraft.world.entity.player.Player player) { mainNode.setOwningPlayer(player); }

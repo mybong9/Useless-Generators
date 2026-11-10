@@ -1,6 +1,6 @@
 # Useless-Generators
 
-Minecraft **1.20.1**, **Forge**, mod ID `useless_generators`, current source version **1.4.16**.
+Minecraft **1.20.1**, **Forge**, mod ID `useless_generators`, current source version **1.4.17**.
 
 本仓库为该模组的独立源码仓库。请查看 [构建说明 / Building](BUILDING.md)
 了解四个仓库的联合构建方式；发布更新记录见 [CHANGELOG.md](CHANGELOG.md)。
@@ -65,33 +65,31 @@ Minecraft **1.20.1**, **Forge**, mod ID `useless_generators`, current source ver
 <!-- runtime-dependencies:start -->
 ## 运行环境与依赖版本
 
-对应发布版本：**1.4.16**。本工程目标为 **Minecraft 1.20.1 / Forge**，使用 **Java 17+**（编译目标为 Java 17）。
-以下依赖范围直接依据该版本发布 JAR 的 `META-INF/mods.toml`，不是编译时所用依赖版本。
+对应发布版本：**1.4.17**。Minecraft **1.20.1 / Forge**，Java **17+**。
+以下范围依据发布 JAR 的加载声明，其他模组仍需满足各自前置要求。
 
 ### 必需前置
 
-| 依赖 | Mod ID | 最低版本 / 加载范围 | 适用端 |
-| --- | --- | --- | --- |
-| Minecraft Forge | `forge` | 47 或更高` | 客户端、服务端 |
-| Applied Energistics 2（AE2） | `ae2` | 15.0.0 或更高 | 客户端、服务端 |
-| Minecraft | `minecraft` | 1.20.1 | 客户端、服务端 |
-| [Useless Core](https://github.com/mybong9/Useless-Core) | `useless_core` | 1.0.14 或更高 | 客户端、服务端 |
-| [Useless CE Unofficial](https://github.com/mybong9/Useless-CE-Unofficial) | `useless_mod` | 1.4.7 或更高| 客户端、服务端 |
+| Mod ID | 版本范围 | 适用端 |
+| --- | --- | --- |
+| `forge` | `[47,)` | 客户端、服务端 |
+| `ae2` | `[15.0.0,)` | 客户端、服务端 |
+| `minecraft` | `[1.20.1,1.21)` | 客户端、服务端 |
+| `useless_core` | `[1.0.14,)` | 客户端、服务端 |
+| `useless_mod` | `[1.4.7,)` | 客户端、服务端 |
 
 ### 可选联动
 
-| 依赖 | Mod ID | 最低版本 / 加载范围 | 适用端 |
-| --- | --- | --- | --- |
-| Just Enough Items（JEI） | `jei` | 15.12.3 或更高 | 仅客户端 |
-| EMI | `emi` | 1.1.0 或更高 | 仅客户端 |
-| Applied Flux | `appflux` | 未限定最低版本 | 客户端、服务端 |
-| Flux Networks | `fluxnetworks` | 未限定最低版本| 客户端、服务端 |
+| Mod ID | 版本范围 | 适用端 |
+| --- | --- | --- |
+| `jei` | `[15.12.3,)` | 仅客户端 |
+| `emi` | `[1.1.0,)` | 仅客户端 |
+| `appflux` | `[0,)` | 客户端、服务端 |
+| `fluxnetworks` | `[0,)` | 客户端、服务端 |
 
-可选联动不要求安装；安装时须符合上表版本范围，并安装该联动模组自身要求的前置。未声明最低版本的其他动态联动不在此处编造版本下限。
+`[x,)` 表示最低 x、无上限；`[0,)` 表示未限定最低版本。未在表中列出的其他动态联动仍可存在。
 
-MixinExtras 由 Useless Core 内置提供，通常无需单独安装。
-
-Minecraft 的宽松加载声明不代表本工程已支持其他 Minecraft 主版本。开发构建及本地编译 API 清单见 [BUILDING.md](BUILDING.md)。
+MixinExtras Forge 0.5.5 或更高由 Core 通过 Jar-in-Jar 内置，通常无需单独安装；Core 本身不要求 AE2。
 <!-- runtime-dependencies:end -->
 
 ## Source and attribution
