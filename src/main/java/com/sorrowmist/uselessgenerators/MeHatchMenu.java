@@ -76,7 +76,7 @@ public final class MeHatchMenu extends AbstractContainerMenu {
             } else if (action == 1 && hatch.kind.input()) hatch.configure(slot, null, 0);
             else if (action == 2 && hatch.kind.input() && hatch.mark(slot) != null && amount > 0) hatch.configure(slot, hatch.mark(slot), amount);
             else if (action == 4 && getCarried().isEmpty() && hatch.stock(slot) instanceof AEItemKey key) {
-                int count = (int) hatch.extract(key, Math.min(key.getMaxStackSize(), hatch.amount(slot)), false);
+                int count = (int) hatch.extractSlot(slot, key, key.getMaxStackSize(), false);
                 if (count > 0) setCarried(key.toStack(count));
             } else if (action == 5 && hatch.kind == MeHatchKind.OUTPUT && !getCarried().isEmpty()) {
                 // Fluid containers are emptied without turning the resource into a bucket item.
@@ -94,7 +94,10 @@ public final class MeHatchMenu extends AbstractContainerMenu {
                     @Override public boolean isFluidValid(int tank, FluidStack fluid) { return false; }
                     @Override public int fill(FluidStack fluid, FluidAction mode) { return 0; }
                     @Override public FluidStack drain(FluidStack fluid, FluidAction mode) { return key.matches(fluid) ? drain(fluid.getAmount(), mode) : FluidStack.EMPTY; }
-                    @Override public FluidStack drain(int count, FluidAction mode) { return key.toStack((int) hatch.extract(key, count, mode.simulate())); }
+                    @Override public FluidStack drain(int count, FluidAction mode) {
+                        int taken = (int) hatch.extractSlot(slot, key, count, mode.simulate());
+                        return taken == 0 ? FluidStack.EMPTY : key.toStack(taken);
+                    }
                 };
                 var result = FluidUtil.tryFillContainerAndStow(getCarried(), handler, new InvWrapper(player.getInventory()), Integer.MAX_VALUE, player, true);
                 if (result.isSuccess()) setCarried(result.getResult());

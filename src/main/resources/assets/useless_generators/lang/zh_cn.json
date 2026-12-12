@@ -119,7 +119,7 @@
   "tooltip.useless_generators.reactor_fuel": "仅用有用物质燃料；满功率 1000 mB/t；满电暂停耗料",
   "block.useless_generators.cosmic_hull": "宇宙之心星穹合金",
   "gui.useless_generators.clear_space": "清空中央微缩宇宙空间",
-  "gui.useless_generators.me.energy_hint": "FE 自动供给 AE 网络；应用通量可将剩余 FE 存入通量存储元件。",
+  "gui.useless_generators.me.energy_hint": "网络在线时优先将 FE 存入应用通量元件，剩余能量供给 AE 网络。",
   "gui.useless_generators.me.transfer": "最近传输：%s FE",
   "gui.useless_generators.me.energy": "仓内 FE：%s",
   "gui.useless_generators.me.mark_hint": "右键标记槽清除",

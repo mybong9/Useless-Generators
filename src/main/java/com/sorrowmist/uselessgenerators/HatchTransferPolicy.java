@@ -7,6 +7,16 @@ public final class HatchTransferPolicy {
     /** Per input mark, in items or mB. Fits Forge's signed int capability amounts. */
     public static final long MAX_TARGET = 2_100_000_000L;
     public static long target(long requested) { return Math.max(1, Math.min(MAX_TARGET, requested)); }
+    enum Route { DIRECT, SHARED, WAIT }
+    /** Never switch an attached but temporarily inactive hatch to a different grid. */
+    static Route route(boolean connected, boolean active, boolean requireActive) {
+        if (!connected) return Route.SHARED;
+        return requireActive && !active ? Route.WAIT : Route.DIRECT;
+    }
+    /** A replaced mark or reduced target must finish returning its excess first. */
+    static boolean canFeed(boolean matchesMark, long stored, long target) {
+        return matchesMark && stored > 0 && stored <= target;
+    }
     private int misses;
     public int nextDelay(boolean moved) { if (moved) { misses = 0; return 5; } misses = Math.min(4, misses + 1); return 5 << misses; }
     public void wake() { misses = 0; }

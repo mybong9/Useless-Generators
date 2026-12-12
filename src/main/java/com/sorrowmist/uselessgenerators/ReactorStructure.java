@@ -87,8 +87,12 @@ public final class ReactorStructure {
     /** Select an endpoint without merging the independent grids of physically wired hatches. */
     public MeHatchBlockEntity networkEndpoint(boolean active) {
         if (!formed()) return null;
-        if (connector != null && connector.directEndpoint(active)) return connector;
-        for (var hatch : hatches) if (hatch.directEndpoint(active)) return hatch;
+        // Select by topology first. Loss of power/channel must not select another grid.
+        for (var hatch : hatches) {
+            var route = hatch.route(active);
+            if (route == HatchTransferPolicy.Route.DIRECT) return hatch;
+            if (route == HatchTransferPolicy.Route.WAIT) return null;
+        }
         return null;
     }
     public int hatchCount(MeHatchKind kind) { return (int) hatches.stream().filter(h -> !h.isRemoved() && h.kind == kind).count(); }
@@ -132,8 +136,11 @@ public final class ReactorStructure {
             status = overlapsOther(level) ? Status.OVERLAP : Status.FORMED;
             if (formed()) for (BlockPos pos : hatchPositions) {
                 if (level.getBlockEntity(pos) instanceof MeHatchBlockEntity hatch) {
-                    hatches.add(hatch); hatch.bind(owner.getBlockPos());
-                    if (connector == null && hatch.kind == MeHatchKind.CONNECTOR) connector = hatch;
+                    hatch.bind(owner.getBlockPos());
+                    if (connector == null && hatch.kind == MeHatchKind.CONNECTOR) {
+                        connector = hatch;
+                        hatches.add(0, hatch); // The connector has first choice of shared grid.
+                    } else hatches.add(hatch);
                 } else { reset(Status.CHECKING); return false; }
             }
         }

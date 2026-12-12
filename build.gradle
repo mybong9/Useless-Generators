@@ -3,7 +3,9 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
     id 'org.parchmentmc.librarian.forgegradle' version '1.+'
 }
-version = '1.4.17'
+// The run DSL reads the main mod's source set during project configuration.
+evaluationDependsOn(':useless_mod')
+version = '1.4.18-beta'
 group = 'com.sorrowmist.uselessgenerators'
 base { archivesName = 'useless_generators' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -17,6 +19,7 @@ minecraft {
             mods {
                 useless_generators { source sourceSets.main }
                 useless_core { source project(':useless_core').sourceSets.main }
+                useless_mod { source project(':useless_mod').sourceSets.main }
             }
         }
         client {}
@@ -31,7 +34,8 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
     implementation project(':useless_core')
-    compileOnly project(':useless_mod')
+    // Required in both dev runs; do not pull the main mod's optional integration test stack.
+    implementation(project(':useless_mod')) { transitive = false }
     implementation fg.deobf('curse.maven:applied-energistics-2-223794:7148487')
     compileOnly fg.deobf('curse.maven:applied-flux-965012:7072853')
     compileOnly fg.deobf('curse.maven:flux-networks-248020:5234697')

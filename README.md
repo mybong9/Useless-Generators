@@ -1,6 +1,6 @@
 # Useless-Generators
 
-Minecraft **1.20.1**, **Forge**, mod ID `useless_generators`, current source version **1.4.17**.
+Minecraft **1.20.1**, **Forge**, mod ID `useless_generators`, current source version **1.4.18-beta**.
 
 本仓库为该模组的独立源码仓库。请查看 [构建说明 / Building](BUILDING.md)
 了解四个仓库的联合构建方式；发布更新记录见 [CHANGELOG.md](CHANGELOG.md)。

@@ -24,6 +24,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 public final class GeneratorBlockEntity extends BlockEntity implements IInWorldGridNodeHost, net.minecraft.world.MenuProvider, appeng.api.networking.security.IActionHost {
+    private static final Direction[] SIDES = Direction.values();
     public final GeneratorEnergy energy;
     public ReactorStructure reactor;
     public boolean cosmicFormed, cosmicWorking;
@@ -87,6 +88,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements IInWorldG
         generator.ensureGridReady();
         boolean operational = generator.reactor == null || !generator.constructionActive && generator.reactor.tick();
         if (generator.reactor != null && operational && generator.workEnabled) generator.reactor.feedFuel();
+        long storedBefore = generator.energy.stored();
         FluidStack fuel = generator.fuelTank.getFluid();
         FuelKind kind = fuel.isEmpty() ? null : GeneratorFuels.kind(fuel.getFluid());
         GeneratorTier tier = ((GeneratorBlock) state.getBlock()).tier;
@@ -97,41 +99,47 @@ public final class GeneratorBlockEntity extends BlockEntity implements IInWorldG
         generator.energy.tick(result.generated());
         generator.generatedLastTick = result.generated();
         generator.oreProduction.tick(generator, operational);
-        boolean networkWorking = operational && generator.isAeConnected();
-        if (generator.reactor != null && (generator.cosmicFormed != operational || generator.cosmicWorking != networkWorking)) {
-            generator.cosmicFormed = operational; generator.cosmicWorking = networkWorking;
-            level.sendBlockUpdated(pos, state, state, 2);
-        }
-        if (generator.reactor != null) generator.reactor.exportEnergy();
-        else generator.supplyAeNetwork();
-        // Bound the number of int packets even at 9.2E FE/t; rotate faces for fairness.
-        Direction[] sides = Direction.values();
         if (generator.reactor != null) {
-            if (result.generated() > 0 || result.consumedMb() > 0) generator.setChanged();
-            return;
+            boolean networkWorking = operational && generator.isAeConnected();
+            if (generator.cosmicFormed != operational || generator.cosmicWorking != networkWorking) {
+                generator.cosmicFormed = operational; generator.cosmicWorking = networkWorking;
+                level.sendBlockUpdated(pos, state, state, 2);
+            }
+            generator.reactor.exportEnergy();
+        } else {
+            // A configured AE input must be able to refill even a completely empty generator.
+            generator.supplyAeNetwork();
+            generator.pushToNeighbors(level, pos);
         }
-        for (int i = 0; i < sides.length; i++) {
-            Direction side = sides[(generator.firstSide + i) % sides.length];
+        // Tank changes mark themselves. Generation can also spend a saved fractional mB
+        // without changing the net FE balance when all power is sent immediately.
+        if (result.generated() > 0 || generator.energy.stored() != storedBefore) generator.setChanged();
+    }
+    private void pushToNeighbors(Level level, BlockPos pos) {
+        for (int i = 0; i < SIDES.length; i++) {
+            Direction side = SIDES[(firstSide + i) % SIDES.length];
+            boolean pushFluid = fluidMode(side).output && !fuelTank.isEmpty();
+            boolean pushEnergy = energyMode(side).output && energy.extract(Long.MAX_VALUE, true) > 0;
+            if (!pushFluid && !pushEnergy) continue;
             BlockPos targetPos = pos.relative(side);
             if (!level.hasChunkAt(targetPos)) continue;
             BlockEntity target = level.getBlockEntity(targetPos);
             if (target == null) continue;
-            if (generator.fluidMode(side).output && !generator.fuelTank.isEmpty()) {
+            if (pushFluid) {
                 IFluidHandler destination = target.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).resolve().orElse(null);
                 if (destination != null) {
-                    FluidStack offered = generator.fuelTank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
+                    FluidStack offered = fuelTank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
                     int accepted = Math.max(0, Math.min(offered.getAmount(), destination.fill(offered, IFluidHandler.FluidAction.EXECUTE)));
-                    if (accepted > 0) generator.fuelTank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+                    if (accepted > 0) fuelTank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
                 }
             }
-            if (!generator.energyMode(side).output) continue;
-            if (FluxNetworksCompat.push(target, side.getOpposite(), generator.energy)) continue;
+            if (!pushEnergy) continue;
+            if (FluxNetworksCompat.push(target, side.getOpposite(), energy)) continue;
             IEnergyStorage receiver = target.getCapability(ForgeCapabilities.ENERGY, side.getOpposite()).resolve().orElse(null);
             if (receiver == null || !receiver.canReceive()) continue;
-            ForgeEnergyTransfer.transfer(generator.energy, offered -> receiver.receiveEnergy(offered, false));
+            ForgeEnergyTransfer.transfer(energy, offered -> receiver.receiveEnergy(offered, false));
         }
-        generator.firstSide = (generator.firstSide + 1) % sides.length;
-        generator.setChanged();
+        firstSide = (firstSide + 1) % SIDES.length;
     }
     private void supplyAeNetwork() {
         var grid = mainNode.getGrid();

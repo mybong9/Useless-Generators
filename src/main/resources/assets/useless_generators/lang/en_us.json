@@ -119,7 +119,7 @@
   "tooltip.useless_generators.reactor_fuel": "Useful Matter Fuel only; 1000 mB/t at full power; pauses when full",
   "block.useless_generators.cosmic_hull": "Cosmic Heart Astral Alloy",
   "gui.useless_generators.clear_space": "Clear the central universe chamber",
-  "gui.useless_generators.me.energy_hint": "Powers AE first. Applied Flux stores the remaining FE in flux storage cells.",
+  "gui.useless_generators.me.energy_hint": "An active grid stores FE in Applied Flux cells first. Remaining energy powers the AE grid.",
   "gui.useless_generators.me.transfer": "Last transfer: %s FE",
   "gui.useless_generators.me.energy": "Buffered FE: %s",
   "gui.useless_generators.me.mark_hint": "Right-click: clear",

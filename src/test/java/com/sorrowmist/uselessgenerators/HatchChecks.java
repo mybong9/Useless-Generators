@@ -21,6 +21,16 @@ final class HatchChecks {
         check(HatchTransferPolicy.target(Long.MIN_VALUE)==1,"Corrupt negative target cannot overflow");
         check(HatchTransferPolicy.room(HatchTransferPolicy.MAX_TARGET,2_099_999_999L)==1,"Refilling near 2.1G preserves the last item");
         check(HatchTransferPolicy.MAX_TARGET<Integer.MAX_VALUE,"Forge fluid and item capabilities stay signed-int safe");
+        check(HatchTransferPolicy.route(false, false, true) == HatchTransferPolicy.Route.SHARED, "An unwired hatch can use the shared connector");
+        check(HatchTransferPolicy.route(false, true, true) == HatchTransferPolicy.Route.SHARED, "An isolated active node has no direct connection");
+        check(HatchTransferPolicy.route(true, false, true) == HatchTransferPolicy.Route.WAIT, "Power or channel loss cannot redirect stock to a different grid");
+        check(HatchTransferPolicy.route(true, false, false) == HatchTransferPolicy.Route.DIRECT, "The same unpowered grid can still receive AE power");
+        check(HatchTransferPolicy.route(true, true, true) == HatchTransferPolicy.Route.DIRECT, "Direct stock transfers resume after recovery");
+        check(!HatchTransferPolicy.canFeed(false, 1000, 0), "Cleared fuel is reserved for return");
+        check(!HatchTransferPolicy.canFeed(false, 1000, 64000), "Replaced fuel is reserved for return");
+        check(!HatchTransferPolicy.canFeed(true, 1001, 1000), "Wait for excess return after lowering the fuel target");
+        check(HatchTransferPolicy.canFeed(true, 1000, 1000), "Fuel flows again after excess is returned");
+        check(HatchTransferPolicy.canFeed(true, 1, 1000), "A matching partial refill is usable immediately");
         HatchTransferPolicy schedule = new HatchTransferPolicy();
         check(schedule.nextDelay(false) == 10 && schedule.nextDelay(false) == 20
                 && schedule.nextDelay(false) == 40 && schedule.nextDelay(false) == 80, "Missing stock backs off");

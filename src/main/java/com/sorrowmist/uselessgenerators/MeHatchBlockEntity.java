@@ -85,14 +85,17 @@ public final class MeHatchBlockEntity extends BlockEntity implements IInWorldGri
         if (controller == null || level == null || !level.hasChunkAt(controller)) return null;
         return level.getBlockEntity(controller) instanceof GeneratorBlockEntity be && be.reactor != null && be.reactor.formed() ? be : null;
     }
-    private boolean directlyConnected() { return node.getNode() != null && !node.getNode().getConnections().isEmpty(); }
-    boolean directEndpoint(boolean active) {
-        return !unloading && !isRemoved() && directlyConnected() && (!active || node.isActive());
+    HatchTransferPolicy.Route route(boolean requireActive) {
+        var current = node.getNode();
+        boolean connected = !unloading && !isRemoved() && current != null && !current.getConnections().isEmpty();
+        return HatchTransferPolicy.route(connected, connected && node.isActive(), requireActive);
     }
     /** Prefer a directly wired network. Never join or bridge two grids through the structure. */
     private MeHatchBlockEntity endpoint(boolean active) {
         if (unloading || isRemoved()) return null;
-        if (directEndpoint(active)) return this;
+        var route = route(active);
+        if (route == HatchTransferPolicy.Route.DIRECT) return this;
+        if (route == HatchTransferPolicy.Route.WAIT) return null;
         var reactor = reactor();
         return reactor == null ? null : reactor.reactor.networkEndpoint(active);
     }
@@ -182,11 +185,19 @@ public final class MeHatchBlockEntity extends BlockEntity implements IInWorldGri
         if (extracted > 0 && !simulate) wake();
         return extracted;
     }
+    /** Manual clicks and sided item extraction address one slot, unlike a network key request. */
+    long extractSlot(int slot, AEKey expected, long requested, boolean simulate) {
+        if (networkOperation || expected == null || requested <= 0 || !expected.equals(stock(slot))) return 0;
+        long taken = Math.min(requested, amounts[slot]);
+        if (taken > 0 && !simulate) { remove(slot, taken); wake(); }
+        return taken;
+    }
     public void feedFuel(GeneratorBlockEntity generator) {
         if (kind != MeHatchKind.FLUID_INPUT || paused) return;
         int room = generator.fuelTank.getCapacity() - generator.fuelTank.getFluidAmount();
         if (room <= 0) return;
         for (int i = 0; i < slots() && room > 0; i++) if (stock[i] instanceof AEFluidKey key) {
+            if (!HatchTransferPolicy.canFeed(key.equals(marks[i]), amounts[i], targets[i])) continue;
             FluidStack offered = key.toStack((int) Math.min(room, amounts[i]));
             int accepted = generator.fuelTank.fill(offered, IFluidHandler.FluidAction.EXECUTE);
             if (accepted > 0) { remove(i, accepted); room -= accepted; wake(); }
@@ -220,10 +231,9 @@ public final class MeHatchBlockEntity extends BlockEntity implements IInWorldGri
             ItemStack remainder = stack.copy(); remainder.shrink(n); return remainder;
         }
         @Override public ItemStack extractItem(int slot, int count, boolean simulate) {
-            if (networkOperation || !(stock(slot) instanceof AEItemKey key) || count <= 0) return ItemStack.EMPTY;
-            int n = (int) Math.min(Math.min(count, key.getMaxStackSize()), amount(slot));
-            if (!simulate && n > 0) { remove(slot, n); wake(); }
-            return key.toStack(n);
+            if (!(stock(slot) instanceof AEItemKey key)) return ItemStack.EMPTY;
+            int n = (int) extractSlot(slot, key, Math.min(count, key.getMaxStackSize()), simulate);
+            return n == 0 ? ItemStack.EMPTY : key.toStack(n);
         }
         @Override public int getSlotLimit(int slot) { return (int) (kind.input() ? HatchTransferPolicy.MAX_TARGET : HatchTransferPolicy.ITEM_CAPACITY); }
         @Override public boolean isItemValid(int slot, ItemStack stack) { return kind == MeHatchKind.OUTPUT && !GenericStack.isWrapped(stack); }
